@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Alamat ng Aether — Offline 2D RPG</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#171a2b;color:#eee;font:15px system-ui,sans-serif}.app{max-width:900px;margin:auto;padding:12px}.top{display:flex;justify-content:space-between;align-items:center}h1{margin:0;color:#f3c969;font-family:Georgia}#layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:12px}.card{background:#22263a;border:1px solid #454b69;border-radius:14px;padding:10px}.canvas{position:relative;width:100%;aspect-ratio:1.25;background:#182238;border-radius:10px;overflow:hidden}canvas{width:100%;height:100%;touch-action:none}.party{display:grid;gap:7px}.agent{background:#30364f;border-radius:9px;padding:8px}.log{height:180px;overflow:auto;background:#191d2e;border-radius:8px;padding:8px;font-size:13px}textarea{width:100%;min-height:65px;margin:8px 0;background:#191d2e;color:white;border:1px solid #454b69;border-radius:8px;padding:8px}.row{display:flex;gap:7px}.btn{border:1px solid #555c7b;background:#353a56;color:white;border-radius:8px;padding:9px;cursor:pointer}.primary{background:#927342;border-color:#c39b53;color:#111}.status{color:#73d0a4;font-size:12px}@media(max-width:700px){#layout{grid-template-columns:1fr}.log{height:130px}}
+</style>
+</head>
+<body>
+<main class="app">
+<div class="top"><h1>⚔ Alamat ng Aether</h1><span class="status">● OFFLINE READY</span></div>
+<div id="layout">
+<section class="card">
+<div class="canvas"><canvas id="map"></canvas></div>
+<div class="row" style="margin-top:8px"><button class="btn" data-move="0,-1">▲</button><button class="btn" data-move="-1,0">◀</button><button class="btn" data-move="0,1">▼</button><button class="btn" data-move="1,0">▶</button><button class="btn" id="save">Save</button></div>
+</section>
+<aside class="card">
+<h3>Master Panel</h3>
+<div id="scene" style="background:#302d45;padding:10px;border-left:3px solid #f3c969">Gabi sa gubat. May kakaibang bulong sa likod ng mga puno.</div>
+<h4>Party</h4>
+<div class="party"><div class="agent">🧝 <b>Veyra</b><br><small>Scout</small></div><div class="agent">🧙 <b>Orin</b><br><small>Mage</small></div></div>
+<label>Ilarawan ang event o utos</label>
+<textarea id="event" placeholder="May humahabol sa inyo..."></textarea>
+<div class="row"><button class="btn primary" id="send">Ipatupad</button><button class="btn" id="random">Random event</button></div>
+<h4>Salaysay</h4><div class="log" id="log"></div>
+</aside>
+</div>
+</main>
+<script>
+const c=document.querySelector("#map"),ctx=c.getContext("2d"),log=document.querySelector("#log");
+const W=12,H=9,rows=[
+"111111111111","100500010001","105001110501","100030000001",
+"104330203001","100130000501","110001101001","100000000101","111111111111"];
+let player={x:4,y:4},turn=0;
+let party=[{x:3,y:4,e:"🧝",n:"Veyra"},{x:5,y:4,e:"🧙",n:"Orin"}];
+function fit(){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);draw()}
+function draw(){const w=c.clientWidth,h=c.clientHeight,tw=w/W,th=h/H;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=rows[y][x];ctx.fillStyle=t=="1"?"#254d3d":t=="2"?"#397e9a":t=="3"?"#b39a69":t=="4"?"#787b83":t=="5"?"#62844d":"#48784f";ctx.fillRect(x*tw,y*th,tw,th);ctx.strokeStyle="#1d3a2b";ctx.strokeRect(x*tw,y*th,tw,th)}
+function sprite(x,y,e){ctx.font=Math.min(tw,th)*.65+"px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(e,(x+.5)*tw,(y+.55)*th)}
+party.forEach(a=>sprite(a.x,a.y,a.e));sprite(player.x,player.y,"🧝‍♂️")}
+function passable(x,y){return x>=0&&y>=0&&x<W&&y<H&&rows[y][x]!="1"&&rows[y][x]!="2"}
+function say(text){const p=document.createElement("p");p.textContent="Turn "+(++turn)+" — "+text;log.prepend(p);save()}
+function move(dx,dy){const x=Math.max(0,Math.min(W-1,player.x+dx)),y=Math.max(0,Math.min(H-1,player.y+dy));if(!passable(x,y)){say("Hinaharangan ng gubat o tubig ang daan.");return}player={x,y};party.forEach(a=>{if(Math.abs(a.x-x)+Math.abs(a.y-y)>2){if(passable(a.x+Math.sign(x-a.x),a.y))a.x+=Math.sign(x-a.x);else if(passable(a.x,a.y+Math.sign(y-a.y)))a.y+=Math.sign(y-a.y)}});draw();const a=turn%2?say("Veyra: May bagong bakas sa lupa."):say("Orin: Nararamdaman ko ang mahika sa paligid.");}
+document.querySelectorAll("[data-move]").forEach(b=>b.onclick=()=>move(...b.dataset.move.split(",").map(Number)));
+c.onclick=e=>{const r=c.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*W),y=Math.floor((e.clientY-r.top)/r.height*H);move(Math.sign(x-player.x),Math.sign(y-player.y))}
+function gm(text){text=text.trim();if(!text)return;document.querySelector("#scene").textContent=text;say("Master: "+text);let r=/kalaban|monster|atake/.test(text.toLowerCase())?"Veyra: Handa akong humarap sa panganib.":/mahika|rune|spell/.test(text.toLowerCase())?"Orin: Susuriin ko ang kapangyarihan ng rune.":"Veyra at Orin: Susunod kami sa utos mo, Master.";setTimeout(()=>say(r),300)}
+document.querySelector("#send").onclick=()=>{gm(document.querySelector("#event").value);document.querySelector("#event").value=""};
+document.querySelector("#random").onclick=()=>{const es=["May kumikislap na rune sa puno.","May nahulog na gintong balahibo.","Narinig ang kaluskos sa likod ng bato.","Lumabas ang isang misteryosong maskara."],e=es[Math.floor(Math.random()*es.length)];document.querySelector("#scene").textContent=e;say("Random event: "+e)};
+function save(){try{localStorage.setItem("aether-save",JSON.stringify({player,party,turn,log:log.innerHTML}))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem("aether-save"));if(s){player=s.player||player;party=s.party||party;turn=s.turn||0;log.innerHTML=s.log||""}}catch(e){}}
+document.querySelector("#save").onclick=()=>{save();say("Naka-save ang laro sa device.")};
+addEventListener("resize",fit);load();fit();
+</script>
+</body>
+</html>
